@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>XL Market Map — Smart Store Navigator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Header -->
+    <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between z-20 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-500 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="map-pinned" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-extrabold tracking-tight text-slate-900 leading-none">XL Market Map</h1>
+          <p id="headerStoreSubtitle" class="text-[11px] font-medium text-amber-600 mt-1 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>
+            No market scanned yet
+          </p>
+        </div>
+      </div>
+      <button id="headerScanBtn" type="button" class="btn-tactile px-3 py-1.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1.5 hover:bg-teal-100">
+        <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+        <span id="headerScanBtnText">Scan Map</span>
+      </button>
+    </header>
+
+    <!-- Onboarding / Scan Prompt Banner (compact) -->
+    <div id="scanPromptBanner" class="bg-amber-50/90 border-b border-amber-200 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 transition-all duration-300">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <i data-lucide="scan-line" class="w-3.5 h-3.5 text-amber-700 shrink-0"></i>
+        <p class="text-[11px] font-medium text-amber-900 truncate">
+          Scan your market QR map first for routing.
+        </p>
+      </div>
+      <button id="bannerGoScanBtn" type="button" class="btn-tactile shrink-0 px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-bold hover:bg-amber-700">
+        QR Scan
+      </button>
+    </div>
+
+    <!-- Main Pages Viewport -->
+    <main class="pages-viewport">
+      <!-- PAGE 1: PRODUCT LIST (Default First Page) -->
+      <section id="page-products" class="page-view active px-4 pt-4" aria-label="Product List">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Product List</h2>
+            <p class="text-xs text-slate-500">Tap any product to view details and find its route</p>
+          </div>
+          <span id="productCountBadge" class="px-2.5 py-1 rounded-full bg-slate-200/80 text-slate-700 text-xs font-bold">0</span>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-1">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Product List Container -->
+        <div id="productListContainer" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- PAGE 2: SEARCH BAR -->
+      <section id="page-search" class="page-view px-4 pt-4" aria-label="Search Products">
+        <div class="mb-3">
+          <h2 class="text-lg font-extrabold text-slate-900">Search Products</h2>
+          <p class="text-xs text-slate-500">Find any product by name or category</p>
+        </div>
+
+        <!-- Search Bar Input -->
+        <div class="relative mb-3">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="e.g. Milk, Bread, Coffee, Chocolate..."
+            class="w-full pl-10 pr-10 py-3 rounded-2xl bg-white border border-slate-200 text-sm font-medium text-slate-900 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all"
+          />
+          <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-100 text-slate-500 items-center justify-center hover:bg-slate-200">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Quick Search Chips -->
+        <div class="flex flex-wrap gap-1.5 mb-4">
+          <span class="text-[11px] font-semibold text-slate-400 mr-1 self-center">Popular:</span>
+          <button type="button" data-quick-search="Milk" class="btn-tactile quick-chip px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-teal-300">Milk</button>
+          <button type="button" data-quick-search="Bread" class="btn-tactile quick-chip px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-teal-300">Bread</button>
+          <button type="button" data-quick-search="Coffee" class="btn-tactile quick-chip px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-teal-300">Coffee</button>
+          <button type="button" data-quick-search="Khachapuri" class="btn-tactile quick-chip px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-teal-300">Khachapuri</button>
+          <button type="button" data-quick-search="Water" class="btn-tactile quick-chip px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-teal-300">Water</button>
+        </div>
+
+        <!-- Search Results -->
+        <div id="searchMeta" class="text-xs font-semibold text-slate-500 mb-2"></div>
+        <div id="searchResultsContainer" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- PAGE 3: QR SCANNER -->
+      <section id="page-qr" class="page-view px-4 pt-4" aria-label="QR Scanner">
+        <div class="mb-3">
+          <h2 class="text-lg font-extrabold text-slate-900">QR Map Scanner</h2>
+          <p class="text-xs text-slate-500">Scan the QR code at the store entrance</p>
+        </div>
+
+        <!-- Camera Frame Card -->
+        <div class="bg-slate-900 rounded-3xl p-4 text-white shadow-lg relative overflow-hidden mb-4">
+          <div class="relative aspect-[4/3] w-full rounded-2xl bg-slate-950 overflow-hidden border border-slate-700/80 flex items-center justify-center">
+            <video id="qrVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+            <canvas id="qrCanvas" class="hidden"></canvas>
+
+            <!-- Camera Placeholder / Status Overlay -->
+            <div id="cameraPlaceholder" class="text-center px-5">
+              <div class="w-14 h-14 rounded-2xl bg-teal-500/20 text-teal-400 flex items-center justify-center mx-auto mb-3 border border-teal-500/30">
+                <i data-lucide="camera" class="w-7 h-7"></i>
+              </div>
+              <p id="cameraStatusText" class="text-sm font-bold text-white mb-1">Camera Access</p>
+              <p id="cameraSubText" class="text-xs text-slate-400 mb-3">Tap below to enable your camera and scan a store QR code</p>
+              <button id="requestCameraBtn" type="button" class="btn-tactile px-4 py-2 rounded-xl bg-teal-500 text-slate-950 text-xs font-extrabold shadow-md hover:bg-teal-400 inline-flex items-center gap-1.5">
+                <i data-lucide="video" class="w-4 h-4"></i>
+                Enable Camera
+              </button>
+            </div>
+
+            <!-- Viewfinder Corners & Laser -->
+            <div class="pointer-events-none absolute inset-6 border-2 border-dashed border-teal-400/50 rounded-2xl">
+              <div class="qr-laser"></div>
+            </div>
+          </div>
+
+          <!-- Scanner Controls Bar -->
+          <div class="mt-3 flex items-center justify-between gap-2">
+            <span id="scannerLiveBadge" class="text-[11px] font-medium text-slate-400">Point camera at any QR code</span>
+            <div class="flex items-center gap-2">
+              <label for="qrFileInput" class="btn-tactile cursor-pointer px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 inline-flex items-center gap-1.5">
+                <i data-lucide="image" class="w-3.5 h-3.5 text-teal-400"></i>
+                Upload QR Image
+              </label>
+              <input id="qrFileInput" type="file" accept="image/*" class="hidden" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Map Preview Card (appears after scanning) -->
+        <div id="miniMapCard" class="hidden bg-white rounded-3xl border border-emerald-200 p-4 shadow-sm transition-all duration-300">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <i data-lucide="check" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <h3 id="miniMapStoreTitle" class="text-sm font-extrabold text-slate-900">Store Map Loaded</h3>
+                <p class="text-[11px] text-slate-500">Exact digital layout of your current store</p>
+              </div>
+            </div>
+            <button id="openFullMapBtn" type="button" class="btn-tactile px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">
+              Full Map →
+            </button>
+          </div>
+
+          <!-- Miniature SVG Map -->
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-2.5 mb-3">
+            <svg id="miniMapSvg" viewBox="0 0 360 220" class="w-full h-auto rounded-xl"></svg>
+          </div>
+
+          <!-- Section Legend -->
+          <div id="miniMapSections" class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 4: FULL 2D GPS MAP -->
+      <section id="page-map" class="page-view px-4 pt-4 flex flex-col" aria-label="2D Store Map">
+        <!-- Empty State (if no store scanned yet) -->
+        <div id="mapUnscannedState" class="bg-white rounded-3xl border border-red-200 p-6 text-center shadow-sm my-auto">
+          <div class="w-16 h-16 rounded-full bg-red-50 border-2 border-red-200 text-red-600 flex items-center justify-center mx-auto mb-3 text-3xl font-black">
+            !
+          </div>
+          <h3 class="text-base font-extrabold text-red-600 mb-1">please scan your market map</h3>
+          <p class="text-xs text-slate-500 mb-4">
+            Scan a store QR code first to enable 2D navigation and shortest-path routing.
+          </p>
+          <button id="mapEmptyGoScanBtn" type="button" class="btn-tactile px-5 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold shadow-sm hover:bg-teal-700 inline-flex items-center gap-1.5">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+            Open QR Scanner
+          </button>
+        </div>
+
+        <!-- Active 2D Map State -->
+        <div id="mapActiveState" class="hidden flex-col gap-3">
+          <!-- Route Banner (when navigating to a product) -->
+          <div id="activeRouteBanner" class="hidden bg-gradient-to-r from-teal-700 to-emerald-600 text-white rounded-2xl p-3 shadow-md flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span id="routeTargetEmoji" class="text-2xl bg-white/15 w-10 h-10 rounded-xl flex items-center justify-center shrink-0"></span>
+              <div class="min-w-0">
+                <p class="text-[11px] uppercase tracking-wider text-teal-100 font-semibold">Shortest Route</p>
+                <p id="routeTargetName" class="text-sm font-extrabold truncate"></p>
+                <p id="routeMetrics" class="text-[11px] text-teal-50 font-medium"></p>
+              </div>
+            </div>
+            <button id="clearRouteBtn" type="button" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold shrink-0">
+              Clear
+            </button>
+          </div>
+
+          <!-- Map Canvas Container with 2D Compass Rotation -->
+          <div class="bg-white rounded-3xl border border-slate-200 p-3 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span id="mapStoreBadge" class="text-xs font-extrabold text-slate-900"></span>
+                <span id="headingBadge" class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[11px] font-bold">0° N</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="enableCompassBtn" type="button" class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1">
+                  <i data-lucide="compass" class="w-3.5 h-3.5 text-teal-600"></i>
+                  <span id="compassBtnLabel">2D Compass</span>
+                </button>
+                <button id="resetMapViewBtn" type="button" class="btn-tactile px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <!-- Rotating 2D Viewport -->
+            <div class="relative w-full aspect-[4/3] bg-slate-100 rounded-2xl overflow-hidden border border-slate-200 flex items-center justify-center">
+              <div id="mapRotatableLayer" class="w-full h-full transition-transform duration-200 ease-out origin-center">
+                <svg id="fullMapSvg" viewBox="0 0 400 300" class="w-full h-full"></svg>
+              </div>
+              <!-- Fixed North Compass Indicator -->
+              <div class="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/90 backdrop-blur border border-slate-200 shadow-sm flex items-center justify-center pointer-events-none">
+                <div id="compassNeedle" class="transition-transform duration-200 text-xs font-black text-red-600 flex flex-col items-center leading-none">
+                  <span>▲</span>
+                  <span class="text-[8px] text-slate-700">N</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live 2D Motion & Compass Sensor Status -->
+            <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="sensorPulseDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                <p id="sensorStatusText" class="text-[11px] font-semibold text-slate-600 truncate">
+                  Live 2D GPS: turn or walk with your phone
+                </p>
+              </div>
+              <span id="stepCountBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold shrink-0">0 steps</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Facebook-style 4-Tab Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Main Navigation">
+      <button type="button" data-tab="products" class="nav-tab active">
+        <span class="nav-indicator"></span>
+        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        <span>Products</span>
+      </button>
+      <button type="button" data-tab="search" class="nav-tab">
+        <span class="nav-indicator"></span>
+        <i data-lucide="search" class="w-5 h-5"></i>
+        <span>Search</span>
+      </button>
+      <button type="button" data-tab="qr" class="nav-tab">
+        <span class="nav-indicator"></span>
+        <i data-lucide="qr-code" class="w-5 h-5"></i>
+        <span>QR Scan</span>
+      </button>
+      <button type="button" data-tab="map" class="nav-tab">
+        <span class="nav-indicator"></span>
+        <i data-lucide="map" class="w-5 h-5"></i>
+        <span>Map</span>
+      </button>
+    </nav>
+
+    <!-- Product Detail Modal (Large Format View) -->
+    <div id="productModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="modal-sheet bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl relative">
+        <button id="closeModalBtn" type="button" class="btn-tactile absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Large Product Visual -->
+        <div class="w-36 h-36 mx-auto rounded-3xl bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-100 flex items-center justify-center text-7xl shadow-inner mb-4">
+          <span id="modalProductEmoji">🥛</span>
+        </div>
+
+        <!-- Product Name & Price directly below -->
+        <div class="text-center mb-5">
+          <h3 id="modalProductName" class="text-xl font-extrabold text-slate-900 mb-0.5">Product Name</h3>
+          <p id="modalProductNameKa" class="text-xs font-medium text-slate-500 mb-2"></p>
+          <div class="flex items-center justify-center gap-2 text-sm">
+            <span id="modalProductPrice" class="font-extrabold text-teal-700 bg-teal-50 px-3 py-0.5 rounded-full">0.00 ₾</span>
+            <span id="modalProductCategory" class="text-slate-500 font-medium">Category</span>
+          </div>
+          <p id="modalProductDesc" class="text-xs text-slate-500 mt-2.5 leading-relaxed"></p>
+        </div>
+
+        <!-- Inline Error Warning when Map is NOT Scanned -->
+        <div id="modalScanWarning" class="hidden mb-4 rounded-2xl bg-red-50 border border-red-200 p-3.5 text-center">
+          <div class="w-8 h-8 rounded-full bg-red-600 text-white font-black text-lg flex items-center justify-center mx-auto mb-1.5 shadow-sm">
+            !
+          </div>
+          <p class="text-xs font-extrabold text-red-600 tracking-wide">please scan your market map</p>
+          <button id="modalGoScanBtn" type="button" class="btn-tactile mt-2 px-3 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold hover:bg-red-700">
+            Open QR Scanner
+          </button>
+        </div>
+
+        <!-- Primary Action Button: "find product route" -->
+        <button id="findRouteBtn" type="button" class="btn-tactile w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-extrabold text-sm shadow-lg shadow-teal-600/25 hover:from-teal-700 hover:to-emerald-700 flex items-center justify-center gap-2">
+          <i data-lucide="navigation" class="w-4 h-4"></i>
+          <span>find product route</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastEl" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold shadow-lg opacity-0 transition-all duration-300 -translate-y-2"></div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
